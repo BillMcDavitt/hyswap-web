@@ -309,12 +309,28 @@
         these projects or daily input CSVs from HYSWAP Web and Hydrologic
         Alteration.
       </li>
+      <li>
+        Choose Cumulative year comparison to overlay complete years, or Gage
+        similarity heatmap to add stations for the same dates. Use PNG or SVG to
+        save a labeled graph.
+      </li>
     </ol>
     <h3>Original USGS software</h3>
-    <p>Hamshaw, S.D., Hariharan, J., Hinman, E.D., Sleckman, M.J., Stanish, L.F., 2024,
-      <a href="https://doi.org/10.5066/P13SKXA2">hyswap: A USGS software package for hydrologic data analysis</a>.</p>
-    <p>The Channel Restorationist independently adapted selected methods for the browser.
-      <a href="https://github.com/BillMcDavitt/hyswap-web#how-the-graphics-compare-with-usgs-hyswap">Compare the graphics with USGS hyswap</a>.</p>
+    <p>
+      Hamshaw, S.D., Hariharan, J., Hinman, E.D., Sleckman, M.J., Stanish, L.F.,
+      2024,
+      <a href="https://doi.org/10.5066/P13SKXA2"
+        >hyswap: A USGS software package for hydrologic data analysis</a
+      >.
+    </p>
+    <p>
+      The Channel Restorationist independently adapted selected methods for the
+      browser.
+      <a
+        href="https://github.com/BillMcDavitt/hyswap-web#how-the-graphics-compare-with-usgs-hyswap"
+        >Compare the graphics with USGS hyswap</a
+      >.
+    </p>
   </dialog>
   <main>
     <div class="source">
@@ -322,7 +338,11 @@
         >Original software ·
         <a href="https://github.com/DOI-USGS/hyswap"
           >U.S. Geological Survey · HYSWAP</a
-        > · <a href="https://doi.org/10.5066/P13SKXA2">Hamshaw et al. (2024)</a></span
+        >
+        ·
+        <a href="https://doi.org/10.5066/P13SKXA2"
+          >Hamshaw et al. (2024)</a
+        ></span
       ><strong>Independent browser adaptation</strong>
     </div>
     <p>
@@ -496,7 +516,9 @@
               <option value="series">Daily hydrograph</option>
               <option value="fixed">Flow percentiles</option>
               <option value="daily">Daily historical percentiles</option>
-              <option value="cum">Cumulative volume</option>
+              <option value="cum">Cumulative volume · timeline</option>
+              <option value="overlay">Cumulative year comparison</option>
+              <option value="matrix">Gage similarity heatmap</option>
               <option value="runoff">Runoff depth</option>
               <option value="raster">Raster hydrograph</option>
             </select></label
@@ -519,8 +541,86 @@
           <label id="queryBox"
             >Flow to check (ft³/s)<input type="number" step="any" id="query"
           /></label>
-          <button id="export">Results CSV ↓</button>
+          <label id="scaleBox"
+            >Vertical scale<select id="scale">
+              <option value="linear">Linear</option>
+              <option value="log">Logarithmic</option>
+            </select></label
+          >
         </div>
+        <div id="overlays" hidden>
+          <strong>Years to overlay</strong> · Select up to four
+          <div id="yearList"></div>
+        </div>
+        <div id="compare" hidden>
+          <div class="row controls">
+            <label>State<select id="otherState"></select></label>
+            <label style="flex: 1; min-width: min(245px, 100%)"
+              >Comparison gage<input
+                id="other"
+                list="choices"
+                placeholder="Search by name or enter USGS ID"
+                autocomplete="off"
+            /></label>
+            <datalist id="choices"></datalist
+            ><button id="addSite">Add gage</button>
+          </div>
+          <div id="sites" class="row"></div>
+          <div role="status" id="comparisonStatus"></div>
+        </div>
+        <div class="row" id="downloads">
+          <strong>Download</strong><button id="png">PNG ↓</button
+          ><button id="svg">SVG ↓</button
+          ><button id="export">Results CSV ↓</button>
+        </div>
+        <style>
+          #downloads,
+          #sites {
+            justify-content: flex-start;
+            gap: 8px;
+            margin: 12px 0;
+          }
+          #downloads button,
+          #sites button {
+            padding: 8px 13px;
+            margin: 0;
+          }
+          #yearList {
+            display: flex;
+            flex-wrap: wrap;
+            max-height: 112px;
+            overflow: auto;
+            gap: 7px;
+            margin: 10px 0;
+          }
+          #yearList label {
+            background: #eef6f4;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+          }
+          #yearList label:has(:checked) {
+            background: #d1ebe3;
+          }
+          #yearList input {
+            display: inline;
+            width: auto;
+            margin: 0 5px 0 0;
+            accent-color: #087972;
+          }
+          #comparisonStatus {
+            color: #924221;
+          }
+          #compare {
+            padding: 12px 16px;
+            background: #f3f6f6;
+            border-radius: 8px;
+          }
+          #compare .controls {
+            margin-top: 0;
+          }
+        </style>
+
         <p id="note"></p>
         <div class="scroll"><div id="chart"></div></div>
         <div id="readout" aria-live="polite"></div>
@@ -609,6 +709,18 @@
         clipped to the sample range. Daily thresholds group by month and day,
         including the comparison year. Small samples and leap days warrant
         caution.
+      </p>
+      <p>
+        Log scales omit nonpositive values. The table retains them. Daily and
+        cumulative historical thresholds use inputs rounded to two decimal
+        places. Cumulative comparisons include only complete years. Water years
+        end on September 30.
+      </p>
+      <p>
+        Similarity uses Pearson correlation of raw daily flows on dates common
+        to every selected gage. Constant flows and fewer than two shared
+        observations yield undefined correlations. Short records can give
+        misleading results. Summary cards describe the primary gage.
       </p>
       <p>
         Volume sums the observed daily discharge multiplied by 86,400 seconds

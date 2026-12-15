@@ -111,49 +111,7 @@ async function load() {
   render();
   $("#count").textContent = "Finding streamgages with daily flow records…";
   try {
-    if (!cache.has(code)) {
-      const [sites, series] = await Promise.all([
-        records(
-          "monitoring-locations",
-          "state_code=" +
-            code +
-            "&site_type_code=ST&properties=monitoring_location_name,id",
-        ),
-        records(
-          "time-series-metadata",
-          "state_name=" +
-            encodeURIComponent(state.selectedOptions[0].text) +
-            "&parameter_code=00060&statistic_id=00003&computation_period_identifier=Daily&properties=begin,end,monitoring_location_id",
-        ),
-      ]);
-      const names = new Map(
-        sites.map((s) => [s.id, s.monitoring_location_name]),
-      );
-      const list = new Map();
-      for (const r of series) {
-        const key = r.monitoring_location_id;
-        if (
-          !names.has(key) ||
-          !r.begin ||
-          !r.end ||
-          !/^USGS-\d{8,15}$/.test(key)
-        )
-          continue;
-        const s = list.get(key) || {
-          id: key.slice(5),
-          name: names.get(key),
-          first: "9999",
-          last: "",
-        };
-        if (r.begin.slice(0, 10) < s.first) s.first = r.begin.slice(0, 10);
-        if (r.end.slice(0, 10) > s.last) s.last = r.end.slice(0, 10);
-        list.set(key, s);
-      }
-      cache.set(
-        code,
-        [...list.values()].sort((a, b) => a.id.localeCompare(b.id)),
-      );
-    }
+    await catalog(state);
     if (token !== request) return;
     stations = cache.get(code);
     filter.disabled = false;
@@ -236,6 +194,8 @@ function prepare(data, id, first, last, example = false) {
       format: "HYSWAP Web 1",
       csv: lines.join("\r\n"),
       example,
+      comparisons: [...comparisons].slice(1).map(([k, v]) => [k, [...v]]),
+      overlayYears: chosenYears(),
       settings: Object.fromEntries(settings.map((el) => [el.id, el.value])),
     };
     const link = document.createElement("a");
@@ -274,31 +234,7 @@ form.onsubmit = async (e) => {
   $("#stations").inert = true;
   const data = new Map();
   try {
-    for (let y = +first.slice(0, 4); y <= +last.slice(0, 4); y += 24) {
-      const from = y === +first.slice(0, 4) ? first : y + "-01-01",
-        to = y + 23 >= +last.slice(0, 4) ? last : y + 23 + "-12-31";
-      msg.textContent = "Getting daily flows · " + from + " to " + to;
-      const rows = await records(
-        "daily",
-        "monitoring_location_id=USGS-" +
-          id +
-          "&parameter_code=00060&statistic_id=00003&datetime=" +
-          from +
-          "/" +
-          to,
-      );
-      for (const p of rows) {
-        if (
-          p.value == null ||
-          !String(p.value).trim() ||
-          !Number.isFinite(+p.value)
-        )
-          continue;
-        if (data.has(p.time) || p.unit_of_measure !== "ft^3/s")
-          throw Error("Ambiguous daily series or unsupported units.");
-        data.set(p.time, p);
-      }
-    }
+    await getFlows(data, id, first, last, msg);
     prepare(data, id, first, last);
   } catch (err) {
     msg.textContent = err.message;
@@ -336,7 +272,7 @@ $("#file").onchange = async (e) => {
     const invalid = Error(
       "Choose an unmodified daily input CSV exported by this app.",
     );
-    if (file.size > 12000000) throw invalid;
+    if (file.size > 40000000) throw invalid;
     let content = await file.text(),
       saved;
     if (content.trimStart().startsWith("{")) {
@@ -395,6 +331,24 @@ $("#file").onchange = async (e) => {
     end.value = last;
     prepare(data, id, first, last, saved?.example === true);
     if (saved) {
+      for (const [site, values] of saved.comparisons || []) {
+        if (
+          typeof site !== "string" ||
+          !/^\d{8,15}$/.test(site) ||
+          comparisons.has(site) ||
+          comparisons.size >= 8 ||
+          !Array.isArray(values) ||
+          !values.every(
+            (r) =>
+              Array.isArray(r) &&
+              typeof r[0] === "string" &&
+              /^\d{4}-\d\d-\d\d$/.test(r[0]) &&
+              Number.isFinite(r[1]),
+          )
+        )
+          throw invalid;
+        comparisons.set(site, new Map(values));
+      }
       for (const el of settings) {
         const value = saved.settings[el.id];
         if (
@@ -404,6 +358,7 @@ $("#file").onchange = async (e) => {
         )
           el.value = value;
       }
+      setYears(saved.overlayYears);
       renderAnalysis();
       msg.textContent = "Project opened from this device.";
     } else msg.textContent = "Saved daily input loaded from this device.";
@@ -411,10 +366,10 @@ $("#file").onchange = async (e) => {
     msg.textContent = err.message;
   }
 };
-const settings = ["view", "year", "basis", "area", "query"].map((id) =>
+const settings = ["view", "year", "basis", "area", "query", "scale"].map((id) =>
   $("#" + id),
 );
-const [view, year, basis, area, query] = settings;
+const [view, year, basis, area, query, scale] = settings;
 let renderAnalysis;
 const label = (x) => (x == null ? "—" : typeof x === "number" ? fmt(x) : x);
 function analyze(entries, id) {
@@ -451,6 +406,31 @@ function analyze(entries, id) {
   area.value = "";
   query.value = p[3];
   basis.value = "1";
+  scale.value = "linear";
+  setupComparisons(entries, id);
+  const grouped = new Map();
+  function setPeriod(targets) {
+    const water = basis.value === "10";
+    if (!grouped.has(water)) grouped.set(water, volumeYears(entries, water));
+    const years = [...grouped.get(water).keys()].reverse();
+    $("#yearList").innerHTML = years
+      .map(
+        (y) =>
+          '<label><input type="checkbox" value="' + y + '">' + y + "</label>",
+      )
+      .join("");
+    const available = years
+      .filter((y) => Array.isArray(targets) && targets.includes(y))
+      .slice(0, 4);
+    const chosen = available.length
+      ? available
+      : years.slice(0, Math.min(2, years.length));
+    for (const box of $("#yearList").querySelectorAll("input"))
+      box.checked = chosen.includes(+box.value);
+  }
+  setYears = setPeriod;
+  setPeriod();
+  $("#yearList").onchange = () => renderAnalysis();
   renderAnalysis = () => {
     const mode = view.value;
     for (const [key, match] of Object.entries({
@@ -460,10 +440,56 @@ function analyze(entries, id) {
       query: "duration",
     }))
       $("#" + key + "Box").hidden = mode !== match;
+    $("#basisBox").hidden = !["cum", "overlay"].includes(mode);
+    $("#overlays").hidden = mode !== "overlay";
+    $("#compare").hidden = mode !== "matrix";
+    $("#scaleBox").hidden = ["matrix", "raster"].includes(mode);
+    const atLimit = chosenYears().length >= 4;
+    for (const box of $("#yearList").querySelectorAll("input"))
+      box.disabled = !box.checked && atLimit;
     let rows = entries,
       head = ["Date", "Flow (ft³/s)"],
       note = "Observed daily mean discharge. Gaps indicate missing days.";
-    if (mode === "duration") {
+    if (mode === "matrix") {
+      renderSites();
+      const { dates, rows: matrix } = similarity(comparisons);
+      head = ["USGS gage", ...comparisons.keys()];
+      rows = comparisons.size > 1 ? matrix : [];
+      note = !rows.length
+        ? "Add another gage to compare daily mean flows over the primary record."
+        : dates.length < 2
+          ? "Insufficient shared observations. Choose gages with overlapping records."
+          : "Pearson correlation · " +
+            fmt(dates.length) +
+            " common days · " +
+            dates[0] +
+            " to " +
+            dates.at(-1) +
+            ". Gray cells indicate undefined correlations.";
+    } else if (mode === "overlay") {
+      const water = basis.value === "10",
+        groups = grouped.get(water),
+        ys = chosenYears();
+      head = [
+        "Month-day",
+        "Min",
+        "P25",
+        "Median",
+        "P75",
+        "Max",
+        ...ys.map(String),
+        "Years",
+      ];
+      rows = ys.length ? envelope(groups, ys, water) : [];
+      note = !groups.size
+        ? "No complete years. Extend the period or use the cumulative timeline."
+        : !ys.length
+          ? "Select a year above."
+          : groups.size +
+            " complete " +
+            (water ? "water" : "calendar") +
+            " years · Range, middle 50% and median include the selected years. February 29 uses leap years only.";
+    } else if (mode === "duration") {
       rows = duration(values);
       head = ["Exceedance (%)", "Flow (ft³/s)", "Days ≥ flow"];
       const n = values.filter((x) => x >= +query.value).length;
@@ -489,7 +515,7 @@ function analyze(entries, id) {
       note =
         "Daily flow (ft³/s) · Orange shows " +
         year.value +
-        ". Teal shows the historical median and lighter lines show the 10th and 90th percentiles, including the selected year.";
+        ". Shading shows historical percentile bands including the selected year.";
     } else if (mode === "cum") {
       rows = cumulative(entries, basis.value === "10");
       rows.forEach((r) => (r[2] = String(r[2])));
@@ -560,9 +586,18 @@ function analyze(entries, id) {
     table();
     $("#readout").hidden = $("#results").hidden = !rows.length;
     $("#chart").replaceChildren();
-    if (rows.length) draw(rows, mode, head, p);
+    chartButtons(false);
+    $("#chart").onpointermove = null;
+    if (rows.length) {
+      draw(rows, mode, head, p);
+      finishGraph(id, mode, entries);
+    }
   };
   settings.forEach((el) => (el.onchange = renderAnalysis));
+  basis.onchange = () => {
+    setPeriod(chosenYears());
+    renderAnalysis();
+  };
   renderAnalysis();
 }
 const monthNames = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -571,11 +606,15 @@ function draw(rows, mode, head, p) {
   const chart = $("#chart"),
     out = $("#readout");
   const points = rows.map((r) =>
-    mode === "daily"
-      ? doy(r[0])
-      : typeof r[0] === "number"
-        ? r[0]
-        : Date.parse(r[0]) / day,
+    mode === "matrix"
+      ? 0
+      : mode === "overlay"
+        ? (doy(r[0]) + (basis.value === "10" ? 92 : 0)) % 366
+        : mode === "daily"
+          ? doy(r[0])
+          : typeof r[0] === "number"
+            ? r[0]
+            : Date.parse(r[0]) / day,
   );
   const report = (i) => {
     out.textContent = head
@@ -596,6 +635,10 @@ function draw(rows, mode, head, p) {
   let svg = "",
     height = 328,
     hover;
+  if (mode === "matrix") {
+    drawMatrix(rows);
+    return;
+  }
   if (mode === "raster") {
     const first = +rows[0][0].slice(0, 4),
       last = +rows.at(-1)[0].slice(0, 4),
@@ -656,76 +699,183 @@ function draw(rows, mode, head, p) {
       else report(i);
     };
   } else {
-    const cols = mode === "daily" ? [3, 7, 5, 1] : [1];
+    const daily = mode === "daily",
+      overlay = mode === "overlay",
+      season = daily || overlay;
+    const numeric = ["duration", "fixed"].includes(mode);
+    const log = scale.value === "log";
+    const strokes = ["#c54819", "#6444b0", "#1564ae", "#ad3266"];
+    const lines = daily
+      ? [
+          [5, "#006459", "Median"],
+          [1, strokes[0], year.value],
+        ]
+      : overlay
+        ? [
+            [3, "#006459", "Median"],
+            ...head.slice(6, -1).map((v, i) => [6 + i, strokes[i], v]),
+          ]
+        : [[1, "#087972", null]];
+    const bands = daily
+      ? [
+          [2, 8, "#e3edf5", "P5–95"],
+          [3, 7, "#b5d9e3", "P10–90"],
+          [4, 6, "#74b8bf", "P25–75"],
+        ]
+      : overlay
+        ? [
+            [1, 5, "#e3edf5", "Min–max"],
+            [2, 4, "#8bc8c7", "P25–75"],
+          ]
+        : [];
+    const cols = [
+      ...lines.map((l) => l[0]),
+      ...bands.flatMap((b) => b.slice(0, 2)),
+    ];
+    const valid = (v) => Number.isFinite(v) && (!log || v > 0);
     const vals = rows
       .flatMap((r) => cols.map((c) => r[c]))
       .filter(Number.isFinite);
-    const low = Math.min(0, ...vals),
-      high = Math.max(0, ...vals) || 1;
-    const numeric = ["duration", "fixed"].includes(mode);
-    const a = numeric || mode === "daily" ? 0 : points[0],
-      b = numeric ? 100 : mode === "daily" ? 365 : points.at(-1);
-    const X = (v) => (a === b ? 540 : 95 + (890 * (v - a)) / (b - a)),
-      Y = (v) => 270 - (240 * (v - low)) / (high - low);
-    for (let i = 0; i <= 5; i++) {
-      const v = low + ((high - low) * i) / 5;
-      svg +=
-        '<path stroke="#dbe6e5" d="M95 ' +
-        Y(v) +
-        'H985"/>' +
-        text(85, Y(v) + 4, fmt(v), "end");
+    const visible = vals.filter(valid);
+    if (!visible.length) {
+      $("#note").textContent +=
+        " No positive values for a logarithmic axis. Select Linear.";
+      return;
     }
-    const ticks = mode === "daily" ? 11 : numeric ? 10 : Math.min(7, b - a);
+    if (log && visible.length !== vals.length)
+      $("#note").textContent +=
+        " Nonpositive values are omitted on the log scale.";
+    const transform = (v) => (log ? Math.log10(v) : v);
+    let low = log
+      ? Math.floor(Math.log10(Math.min(...visible)))
+      : Math.min(0, ...visible);
+    let high = log
+      ? Math.ceil(Math.log10(Math.max(...visible)))
+      : Math.max(0, ...visible);
+    if (high === low) high++;
+    const a = numeric || season ? 0 : points[0],
+      b = numeric ? 100 : season ? 365 : points.at(-1);
+    const X = (v) => (a === b ? 540 : 105 + (875 * (v - a)) / (b - a)),
+      Y = (v) => 270 - (240 * (transform(v) - low)) / (high - low);
+    const count = log && high - low <= 7 ? high - low : 5;
+    for (let i = 0; i <= count; i++) {
+      const tick = low + ((high - low) * i) / count,
+        v = log ? 10 ** tick : tick;
+      svg +=
+        '<path stroke="#dbe6e5" d="M105 ' +
+        Y(v) +
+        'H980"/>' +
+        text(94, Y(v) + 4, fmt(v), "end");
+    }
+    const ticks = season ? 11 : numeric ? 10 : Math.min(7, b - a);
     for (let i = 0; i <= ticks; i++) {
       const v = Math.round(a + ((b - a) * i) / (ticks || 1));
       svg += text(
         X(v),
         294,
-        mode === "daily" ? monthNames[i] : numeric ? v : date(v * day),
+        season
+          ? monthNames[(i + (overlay && basis.value === "10" ? 9 : 0)) % 12]
+          : numeric
+            ? v
+            : date(v * day),
       );
     }
+    const unit = overlay
+      ? "Volume (acre-ft)"
+      : daily
+        ? "Flow (ft³/s)"
+        : head[1];
     svg +=
-      text(95, 17, mode === "daily" ? "Flow (ft³/s)" : head[1], "start") +
-      text(540, 322, head[0]);
-    cols.forEach((c, j) => {
-      const color =
-        mode === "daily"
-          ? ["#9fcac7", "#9fcac7", "#087972", "#cf592e"][j]
-          : "#087972";
-      let path = "",
-        prev = -1;
-      rows.forEach((r, i) => {
-        if (r[c] === null) return;
-        const gap =
-          prev < 0 ||
-          (!numeric && points[i] - points[prev] > 1) ||
-          (mode === "cum" && r[2] !== rows[prev][2]);
-        const pos = X(points[i]).toFixed(2) + " " + Y(r[c]).toFixed(2);
-        path += (gap ? "M" : "L") + pos;
-        if (gap) path += "h0.01";
-        prev = i;
+      text(105, 17, unit + (log ? " · log scale" : ""), "start") +
+      text(
+        540,
+        319,
+        season
+          ? overlay && basis.value === "10"
+            ? "Water year · October to September"
+            : "Calendar year"
+          : head[0],
+      );
+    const pos = (i, c) =>
+      X(points[i]).toFixed(2) + " " + Y(rows[i][c]).toFixed(2);
+    function segments(columns, callback) {
+      let run = [];
+      for (let i = 0; i < rows.length; i++) {
+        const ok = columns.every((c) => valid(rows[i][c]));
+        const prev = run.at(-1);
+        if (
+          run.length &&
+          (!ok ||
+            (!numeric && points[i] - points[prev] > 1) ||
+            (mode === "cum" && rows[i][2] !== rows[prev][2]))
+        ) {
+          callback(run);
+          run = [];
+        }
+        if (ok) run.push(i);
+      }
+      if (run.length) callback(run);
+    }
+    for (const [l, u, fill] of bands) {
+      segments([l, u], (indices) => {
+        const polygon = indices
+          .map((i) => pos(i, u))
+          .concat(indices.reverse().map((i) => pos(i, l)));
+        svg += '<path fill="' + fill + '" d="M' + polygon.join("L") + 'Z"/>';
       });
-      svg +=
-        '<path fill="none" stroke="' +
-        color +
-        '" stroke-width="' +
-        (rows.length < 10 ? 3 : 1.6) +
-        '" stroke-linecap="round" d="' +
-        path +
-        '"/>';
-      if (rows.length < 15)
-        rows.forEach((r, i) => {
-          if (r[c] != null)
+    }
+    for (const [c, color] of lines) {
+      segments([c], (indices) => {
+        svg +=
+          '<path fill="none" stroke="' +
+          color +
+          '" stroke-width="1.8" stroke-linejoin="round" d="M' +
+          indices.map((i) => pos(i, c)).join("L") +
+          '"/>';
+        if (indices.length === 1 || rows.length < 15)
+          for (const i of indices)
             svg +=
               '<circle cx="' +
               X(points[i]) +
               '" cy="' +
-              Y(r[c]) +
-              '" r="4" fill="' +
+              Y(rows[i][c]) +
+              '" r="3" fill="' +
               color +
               '"/>';
-        });
-    });
+      });
+    }
+    if (
+      mode === "duration" &&
+      query.value !== "" &&
+      valid(+query.value) &&
+      +query.value <= rows[0][1] &&
+      +query.value >= rows.at(-1)[1]
+    ) {
+      const found = rows.findLast((r) => r[1] >= +query.value);
+      svg +=
+        '<circle cx="' +
+        X(found[0]) +
+        '" cy="' +
+        Y(+query.value) +
+        '" r="5" fill="#c54819" stroke="white" stroke-width="1.5"/>';
+    }
+    if (season) {
+      height = 370;
+      const legend = [
+        ...bands.map((b) => b.slice(2)),
+        ...lines.map((l) => l.slice(1)),
+      ];
+      legend.forEach(([color, name], i) => {
+        const x = 105 + i * (850 / legend.length);
+        svg +=
+          '<rect x="' +
+          x +
+          '" y="340" width="22" height="9" rx="2" fill="' +
+          color +
+          '"/>' +
+          text(x + 29, 350, name, "start");
+      });
+    }
     svg += '<path id="cursor" stroke="#617980" stroke-dasharray="4 4"/>';
     hover = (x) => {
       let l = 0,
@@ -753,5 +903,340 @@ function draw(rows, mode, head, p) {
       ((e.clientX - box.left) * 1040) / box.width,
       ((e.clientY - box.top) * height) / box.height,
     );
+  };
+}
+
+async function catalog(select) {
+  const code = select.value;
+  if (!cache.has(code)) {
+    const [sites, series] = await Promise.all([
+      records(
+        "monitoring-locations",
+        "state_code=" +
+          code +
+          "&site_type_code=ST&properties=monitoring_location_name,id",
+      ),
+      records(
+        "time-series-metadata",
+        "state_name=" +
+          encodeURIComponent(select.selectedOptions[0].text) +
+          "&parameter_code=00060&statistic_id=00003&computation_period_identifier=Daily&properties=begin,end,monitoring_location_id",
+      ),
+    ]);
+    const names = new Map(sites.map((s) => [s.id, s.monitoring_location_name]));
+    const list = new Map();
+    for (const r of series) {
+      const key = r.monitoring_location_id;
+      if (!names.has(key) || !r.begin || !r.end || !/^USGS-\d{8,15}$/.test(key))
+        continue;
+      const s = list.get(key) || {
+        id: key.slice(5),
+        name: names.get(key),
+        first: "9999",
+        last: "",
+      };
+      if (r.begin.slice(0, 10) < s.first) s.first = r.begin.slice(0, 10);
+      if (r.end.slice(0, 10) > s.last) s.last = r.end.slice(0, 10);
+      list.set(key, s);
+    }
+    cache.set(
+      code,
+      [...list.values()].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+  }
+  return cache.get(code);
+}
+async function getFlows(data, id, first, last, status) {
+  for (let y = +first.slice(0, 4); y <= +last.slice(0, 4); y += 24) {
+    const from = y === +first.slice(0, 4) ? first : y + "-01-01",
+      to = y + 23 >= +last.slice(0, 4) ? last : y + 23 + "-12-31";
+    status.textContent = "Getting daily flows · " + from + " to " + to;
+    const rows = await records(
+      "daily",
+      "monitoring_location_id=USGS-" +
+        id +
+        "&parameter_code=00060&statistic_id=00003&datetime=" +
+        from +
+        "/" +
+        to,
+    );
+    for (const p of rows) {
+      if (
+        p.value == null ||
+        !String(p.value).trim() ||
+        !Number.isFinite(+p.value)
+      )
+        continue;
+      if (data.has(p.time) || p.unit_of_measure !== "ft^3/s")
+        throw Error("Ambiguous daily series or unsupported units.");
+      data.set(p.time, p);
+    }
+  }
+}
+
+let comparisons = new Map(),
+  setYears;
+function chosenYears() {
+  return [...document.querySelectorAll("#yearList input:checked")].map(
+    (el) => +el.value,
+  );
+}
+const otherState = $("#otherState"),
+  other = $("#other"),
+  addSite = $("#addSite"),
+  statusText = $("#comparisonStatus");
+otherState.innerHTML = state.innerHTML;
+let searchVersion = 0;
+async function populateChoices() {
+  const token = ++searchVersion;
+  $("#choices").replaceChildren();
+  other.value = "";
+  try {
+    const results = await catalog(otherState);
+    if (token !== searchVersion) return;
+    $("#choices").replaceChildren(
+      ...results.map((s) => new Option(s.name, s.id)),
+    );
+  } catch {
+    if (token === searchVersion)
+      other.placeholder = "Search unavailable · enter USGS ID";
+  }
+}
+otherState.onchange = populateChoices;
+function setupComparisons(entries, id) {
+  const current = new Map([[id, new Map(entries)]]);
+  comparisons = current;
+  otherState.value = state.value;
+  other.value = "";
+  $("#choices").replaceChildren();
+  searchVersion++;
+  statusText.textContent = "";
+  addSite.disabled = false;
+  other.onfocus = () => {
+    if (!$("#choices").children.length && !other.value) populateChoices();
+  };
+  addSite.onclick = async () => {
+    const site = other.value.trim().replace(/^USGS-/i, "");
+    if (!/^\d{8,15}$/.test(site))
+      return (statusText.textContent =
+        "Pick a station or enter an 8–15 digit gage number.");
+    if (current.has(site))
+      return (statusText.textContent = "This gage is already included.");
+    if (current.size >= 8)
+      return (statusText.textContent =
+        "Remove a gage to compare another. The limit is eight.");
+    const data = new Map(),
+      progress = document.createElement("span");
+    statusText.replaceChildren(progress);
+    addSite.disabled = true;
+    try {
+      await getFlows(data, site, entries[0][0], entries.at(-1)[0], progress);
+      if (comparisons !== current) return;
+      if (!data.size)
+        throw Error("No daily discharge for this station and date range.");
+      current.set(
+        site,
+        new Map([...data].map(([date, p]) => [date, +p.value])),
+      );
+      other.value = "";
+      statusText.textContent = "";
+      renderAnalysis();
+    } catch (e) {
+      if (comparisons === current) statusText.textContent = e.message;
+    } finally {
+      if (comparisons === current) addSite.disabled = false;
+    }
+  };
+}
+function renderSites() {
+  const sites = $("#sites");
+  sites.replaceChildren();
+  for (const [id] of comparisons) {
+    if (!sites.childElementCount) {
+      const primary = document.createElement("strong");
+      primary.textContent = "Primary · " + id;
+      sites.append(primary);
+    } else {
+      const remove = document.createElement("button");
+      remove.textContent = id + " ×";
+      remove.setAttribute("aria-label", "Remove gage " + id);
+      remove.onclick = () => {
+        comparisons.delete(id);
+        statusText.textContent = "";
+        renderAnalysis();
+      };
+      sites.append(remove);
+    }
+  }
+}
+function drawMatrix(rows) {
+  const size = 480 / rows.length;
+  const chart = $("#chart");
+  const label = (x, y, s, fill = "#183647", anchor = "middle", font = 15) =>
+    '<text x="' +
+    x +
+    '" y="' +
+    y +
+    '" fill="' +
+    fill +
+    '" text-anchor="' +
+    anchor +
+    '" font-size="' +
+    font +
+    '">' +
+    s +
+    "</text>";
+  let svg = "";
+  const color = (value) => {
+    if (value == null) return "#d8dee2";
+    const rgb = value < 0 ? [174, 61, 22] : [0, 94, 94];
+    return (
+      "rgb(" +
+      rgb.map((v) => Math.round(248 + (v - 248) * Math.abs(value))).join(",") +
+      ")"
+    );
+  };
+  const report = (i, j) => {
+    const v = rows[i][j + 1];
+    $("#readout").textContent =
+      rows[i][0] +
+      " × " +
+      rows[j][0] +
+      " · " +
+      (v == null ? "Undefined correlation" : "Pearson r = " + v.toFixed(5));
+  };
+  rows.forEach(([id, ...cells], i) => {
+    const mid = 210 + (i + 0.5) * size;
+    svg += label(196, mid - 70, id, "#183647", "end");
+    svg +=
+      '<g transform="translate(' +
+      mid +
+      ' 125) rotate(-44)">' +
+      label(0, 0, id, "#183647", "start", 13) +
+      "</g>";
+    cells.forEach((v, j) => {
+      const x = 210 + j * size,
+        y = 135 + i * size;
+      svg +=
+        '<rect x="' +
+        x +
+        '" y="' +
+        y +
+        '" width="' +
+        size +
+        '" height="' +
+        size +
+        '" fill="' +
+        color(v) +
+        '" stroke="white"/>';
+      svg += label(
+        x + size / 2,
+        y + size / 2 + 5,
+        v == null ? "—" : v.toFixed(2),
+        Math.abs(v) > 0.64 ? "white" : "#102f42",
+      );
+    });
+  });
+  svg += label(742, 193, "Pearson r", "#183647", "start");
+  for (let k = 0; k <= 100; k++)
+    svg +=
+      '<rect x="742" y="' +
+      (210 + k * 3) +
+      '" width="22" height="3.2" fill="' +
+      color(1 - k / 50) +
+      '"/>';
+  for (const v of [-1, -0.5, 0, 0.5, 1])
+    svg += label(777, 365 - v * 150, v, "#183647", "start");
+  chart.innerHTML =
+    '<svg role="img" aria-label="Pearson correlations between USGS gages, values in table below" viewBox="0 0 1040 645">' +
+    svg +
+    "</svg>";
+  report(0, 1);
+  chart.onpointermove = (e) => {
+    const b = chart.firstChild.getBoundingClientRect();
+    const i = Math.floor((((e.clientY - b.top) * 645) / b.height - 135) / size),
+      j = Math.floor((((e.clientX - b.left) * 1040) / b.width - 210) / size);
+    if (rows[i] && rows[j]) report(i, j);
+  };
+}
+function chartButtons(available) {
+  $("#svg").disabled = $("#png").disabled = !available;
+}
+function saveGraphic(blob, name) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+function finishGraph(id, mode, entries) {
+  const original = $("#chart svg");
+  if (!original) return;
+  chartButtons(true);
+  const image = original.cloneNode(true);
+  image.querySelector("#cursor")?.remove();
+  const height = original.viewBox.baseVal.height;
+  const title = view.selectedOptions[0].text;
+  const subtitle =
+    "USGS " +
+    id +
+    "   ·   " +
+    entries[0][0] +
+    " to " +
+    entries.at(-1)[0] +
+    (mode === "runoff" ? "   ·   " + area.value + " km²" : "");
+  const note = $("#note").textContent;
+  const lines = note.match(/.{1,117}(?:\s|$)/g) || [];
+  const h = height + 132 + lines.length * 19;
+  const graphic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  graphic.setAttribute("viewBox", "0 0 1040 " + h);
+  graphic.setAttribute("width", 1040);
+  graphic.setAttribute("height", h);
+  graphic.setAttribute("font-family", "Arial, sans-serif");
+  graphic.innerHTML = '<rect width="100%" height="100%" fill="white"/>';
+  function write(y, value, size = 15) {
+    const t = document.createElementNS(graphic.namespaceURI, "text");
+    t.setAttribute("x", 28);
+    t.setAttribute("y", y);
+    t.setAttribute("font-size", size);
+    t.setAttribute("fill", "#102f42");
+    t.textContent = value;
+    graphic.append(t);
+  }
+  write(34, title, 24);
+  write(60, subtitle);
+  image.setAttribute("y", 80);
+  image.setAttribute("height", height);
+  image.setAttribute("width", 1040);
+  graphic.append(image);
+  lines.forEach((line, i) => write(height + 98 + i * 19, line, 14));
+  write(
+    h - 13,
+    "USGS Water Data  ·  Methods adapted from USGS hyswap (Hamshaw et al., 2024)  ·  The Channel Restorationist",
+    13,
+  );
+  const blob = new Blob([new XMLSerializer().serializeToString(graphic)], {
+    type: "image/svg+xml;charset=utf-8",
+  });
+  const name = "USGS-" + id + "-" + mode;
+  $("#svg").onclick = () => saveGraphic(blob, name + ".svg");
+  $("#png").onclick = async () => {
+    const img = new Image(),
+      url = URL.createObjectURL(blob);
+    try {
+      img.src = url;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 3120;
+      canvas.height = h * 3;
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const png = await new Promise((resolve) => canvas.toBlob(resolve));
+      if (!png) throw Error();
+      saveGraphic(png, name + ".png");
+    } catch {
+      $("#readout").textContent = "Could not create PNG. Try SVG instead.";
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   };
 }

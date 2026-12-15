@@ -38,20 +38,17 @@ Missing days are never filled with zero. Percentiles use Weibull interpolation w
 
 ## How the graphics compare with USGS hyswap
 
-The seven browser views cover five of the six plot types in the [USGS plotting module](https://github.com/DOI-USGS/hyswap/blob/56fe1bf08609b9c16e6c1feea65453a735dd8c78/hyswap/plots.py). Flow percentiles and runoff depth are additional views of calculated values.
+All six [USGS plot types](https://github.com/DOI-USGS/hyswap/blob/56fe1bf08609b9c16e6c1feea65453a735dd8c78/hyswap/plots.py) have browser counterparts. The browser uses its own rendering and offers a subset of the Python plotting options.
 
-| USGS plot | Browser coverage |
-| --- | --- |
-| Flow duration curve | Linear discharge axis. The flow lookup reports exceedance numerically without a separate observation overlay. |
-| Streamflow hydrograph | Daily discharge on a linear axis. USGS defaults to a logarithmic axis. |
-| Raster hydrograph | Colors represent percentile classes instead of a continuous discharge scale. |
-| Duration hydrograph | Daily historical percentiles show one year with the 10th, 50th and 90th percentile lines. The USGS plot uses shaded bands. |
-| Cumulative hydrograph | Volume resets each year on a continuous timeline. Historical envelopes and overlaid comparison years are unavailable. |
-| Similarity heatmap | Unavailable. This requires aligned observations from multiple gages. |
+- **Vertical scale** switches between linear and logarithmic axes on line charts. Logarithmic charts omit nonpositive values and leave the data table unchanged.
+- **Daily historical percentiles** shows the selected year in orange and the historical median in teal. The shaded regions span P5–P95, P10–P90 and P25–P75. The historical sample includes the selected year.
+- **Cumulative year comparison** overlays up to four complete calendar years or water years on the same seasonal axis. A water year is labeled by the September in which it ends. Shading shows the full range and middle 50% of cumulative volume for each date. The median and ranges use all complete years, including selected years. February 29 has fewer observations. Use **Cumulative volume · timeline** to see partial years.
+- **Gage similarity heatmap** compares two to eight gages. Load the primary record, select a state and search for a comparison gage or type its number. Choose **Add gage** for each station. Adding a gage can change every cell because Pearson correlations use only dates available at every station. Gray cells indicate a constant series or fewer than two shared dates. Short overlaps can be misleading. The summary cards describe the primary gage.
+- **PNG** saves a 3,120-pixel-wide image and **SVG** saves a scalable vector graphic. Both include the chart title, station, record dates and credit line. **Results CSV** exports the underlying table for the current view.
 
 ## Files and hosting
 
-**Daily input CSV** preserves dates, discharge and available quality fields. **Results CSV** exports the selected table. **Save project** stores data and settings in JSON. **Open file** accepts that JSON or daily input CSV files from this app and [Hydrologic Alteration](https://github.com/BillMcDavitt/hydrologic-alteration). Files are analyzed locally in the browser.
+**Daily input CSV** preserves dates, discharge and available quality fields. **Results CSV** exports the selected table. **Save project** stores daily observations, comparison records, selected years and chart settings in JSON. **Open file** accepts that JSON or daily input CSV files from this app and [Hydrologic Alteration](https://github.com/BillMcDavitt/hydrologic-alteration). Files are analyzed locally in the browser.
 
 Serve the repository root with GitHub Pages or open the HTML directly. No build step is required. Live requests need internet access. For local development, run `python3 serve.py` and open http://localhost:3000. This optional development server listens on all interfaces and provides a fallback relay to USGS. Static hosting uses direct browser requests.
 
@@ -63,6 +60,6 @@ The Channel Restorationist created the independent browser adaptation. Credit fo
 
 ## Verification and credits
 
-Run `node test.cjs` for small deterministic examples. With Node and the Python package installed, run `python reference.py` to compare the bundled data with [USGS hyswap revision 56fe1bf](https://github.com/DOI-USGS/hyswap/tree/56fe1bf08609b9c16e6c1feea65453a735dd8c78). The checks cover fixed and daily thresholds, observed exceedance probabilities, daily runoff and both calendar and water year volumes. They do not validate every gage or the entire Python package.
+Run `node test.cjs` for small deterministic examples. With Node and the Python package installed, run `python reference.py` to compare the bundled data with [USGS hyswap revision 56fe1bf](https://github.com/DOI-USGS/hyswap/tree/56fe1bf08609b9c16e6c1feea65453a735dd8c78). The checks cover fixed and daily thresholds, observed exceedance probabilities, daily runoff, common-date correlations, cumulative volumes and both calendar and water year envelopes. They do not validate every gage or the entire Python package.
 
 The browser interface and gage finder adapt The Channel Restorationist’s MIT-licensed Hydrologic Alteration code. See [LICENSE](LICENSE) for the web application and [USGS-LICENSE.md](USGS-LICENSE.md) for the upstream package’s public-domain and CC0 notice.

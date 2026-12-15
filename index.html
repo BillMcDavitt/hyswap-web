@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <link rel="icon" href="data:," /><title>
+    HYSWAP Web | The Channel Restorationist
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #183647;
+      background: #f3f6f6;
+      font: 15px/1.5 system-ui;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    a {
+      color: #126e67;
+    }
+    p {
+      color: #506967;
+      margin: 6px 0 22px;
+    }
+    section,
+    form,
+    details {
+      background: white;
+      padding: 24px;
+      border: 1px solid #dce4de;
+      border-radius: 14px;
+      margin: 18px 0;
+    }
+    form {
+      display: grid;
+      grid-template-columns: 1.45fr repeat(3, 1fr) 1.5fr;
+      gap: 16px;
+      align-items: end;
+    }
+    label,
+    button,
+    summary {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    input,
+    button {
+      border-radius: 7px;
+      padding: 12px;
+      border: 1px solid #bacbc8;
+      color: inherit;
+      background: white;
+    }
+    input {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      font-size: 16px;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button:hover {
+      background: #e3f4ef;
+    }
+    form button {
+      background: #096d66;
+      color: white;
+      border: none;
+      height: 46px;
+    }
+    form button:hover {
+      background: #15504d;
+    }
+    h2 {
+      margin: 0;
+      font: 26px Georgia;
+    }
+    small {
+      font: 600 12px system-ui;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #18736c;
+    }
+
+    b {
+      color: #087972;
+    }
+    i {
+      color: #b9572d;
+      font-style: normal;
+      font-weight: bold;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    td,
+    th {
+      text-align: right;
+      padding: 10px;
+      border-bottom: 1px solid #e4ebe8;
+      white-space: nowrap;
+    }
+    th {
+      background: #eff5f2;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    #msg {
+      color: #893f20;
+    }
+    footer {
+      padding: 8px 0 38px;
+    }
+    @media (max-width: 760px) {
+      form {
+        grid-template-columns: 1fr 1fr;
+      }
+      form button {
+        grid-column: span 2;
+      }
+      section,
+      form {
+        padding: 14px;
+      }
+    }
+    header {
+      background: #102f42;
+      color: white;
+    }
+    header > div,
+    main {
+      width: 94%;
+      max-width: 1340px;
+      margin: auto;
+    }
+    header .row {
+      min-height: 74px;
+      padding: 12px 0;
+    }
+    .brand,
+    header nav,
+    header button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      font: bold 21px system-ui;
+      letter-spacing: -0.5px;
+      margin: 0;
+    }
+    .brand span {
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.1px;
+      color: #c3dad7;
+      border-left: 1px solid #54716f;
+      padding: 5px 16px;
+      margin-left: 8px;
+    }
+    header button {
+      background: #193f54;
+      border: 1px solid #4b687a;
+      color: white;
+      border-radius: 8px;
+      font: 600 13px/1.45 system-ui;
+      padding: 10px 12px;
+      gap: 7px;
+      justify-content: center;
+    }
+    header button:hover {
+      background: #365569;
+    }
+    header button:disabled {
+      cursor: default;
+      opacity: 0.75;
+    }
+    header button svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .source {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 12px 0;
+      border-bottom: 1px solid #dbe3e7;
+      font-size: 13px;
+      color: #496272;
+      margin-bottom: 16px;
+    }
+    .source a {
+      color: #056860;
+    }
+    dialog {
+      color: inherit;
+      border: none;
+      border-radius: 14px;
+      width: min(550px, 94%);
+      padding: 24px;
+    }
+    dialog::backdrop {
+      background: #102f4280;
+    }
+    dialog li {
+      margin: 12px 0;
+    }
+    @media (max-width: 960px) {
+      .brand span {
+        display: none;
+      }
+    }
+    @media (max-width: 740px) {
+      header nav {
+        width: 100%;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      header button {
+        flex: auto;
+        padding: 9px 4px;
+        font-size: 12px;
+        gap: 4px;
+      }
+    }
+  </style>
+  <header>
+    <div class="row">
+      <h1 class="brand">
+        <svg
+          width="37"
+          height="37"
+          viewBox="0 0 40 40"
+          fill="none"
+          stroke="#91e4ca"
+          stroke-width="3"
+          stroke-linecap="round"
+        >
+          <path
+            d="M3 12Q10 5 19 11T37 10M3 20Q10 13 19 19T37 18M3 28Q10 21 19 27T37 26"
+          />
+        </svg>
+        HYSWAP Web<span>The Channel Restorationist</span>
+      </h1>
+      <nav aria-label="Project">
+        <button id="guide">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9 9a3 3 0 1 1 5 2.2Q12 12.5 12 14M12 17h.1" /></svg
+          >Guide
+        </button>
+        <button id="open">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 15v5h18v-5M12 15V3m-5 5 5-5 5 5" /></svg
+          >Open file
+        </button>
+        <button
+          id="project"
+          disabled
+          title="Load daily flow data to save a project"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 15v5h18v-5M12 3v12m-5-5 5 5 5-5" /></svg
+          >Save project
+        </button>
+      </nav>
+    </div>
+  </header>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <div class="row">
+      <h2 id="helpTitle">HYSWAP Web guide</h2>
+      <button onclick="this.closest('dialog').close()">Close</button>
+    </div>
+    <ol>
+      <li>
+        Choose a state and search for a river, or enter a gage number and dates.
+        Use Load Potomac example to try a saved record.
+      </li>
+      <li>
+        Choose Analyze flows. Select an analysis, explore the chart and export
+        results. Runoff requires a drainage area in square kilometers.
+      </li>
+      <li>
+        Save project stores observations and settings locally. Open file accepts
+        these projects or daily input CSVs from HYSWAP Web and Hydrologic
+        Alteration.
+      </li>
+    </ol>
+  </dialog>
+  <main>
+    <div class="source">
+      <span
+        >Original software ·
+        <a href="https://github.com/DOI-USGS/hyswap"
+          >U.S. Geological Survey · HYSWAP</a
+        ></span
+      ><strong>Independent browser adaptation</strong>
+    </div>
+    <p>
+      Explore daily streamflow, seasonal patterns and runoff using USGS records.
+    </p>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      select {
+        display: block;
+        font: 16px system-ui;
+        border: 1px solid #bacbc8;
+        border-radius: 7px;
+        padding: 11px;
+        color: inherit;
+        background: white;
+        width: 100%;
+        margin-top: 6px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 16px;
+        margin: 16px 0;
+      }
+      #stations {
+        max-height: 272px;
+        border: 1px solid #dce4de;
+        border-radius: 8px;
+      }
+      #stations th {
+        position: sticky;
+        top: 0;
+      }
+      #stations td,
+      #stations th {
+        text-align: left;
+        font-size: 14px;
+      }
+      #stations tr:has(:checked) {
+        background: #dcf2e9;
+      }
+      #stations tbody tr {
+        cursor: pointer;
+      }
+      #stations tbody tr:hover {
+        background: #eef7f3;
+      }
+      #stations input {
+        accent-color: #087972;
+        margin: 0;
+        width: 18px;
+        height: 18px;
+      }
+      #stations td:nth-child(3) {
+        white-space: normal;
+        min-width: 190px;
+      }
+      #flow {
+        padding: 16px 0 0;
+        border: 0;
+        margin: 16px 0 0;
+        border-top: 1px solid #dce4de;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      }
+      #flow input {
+        min-width: 0;
+      }
+      #full {
+        display: inline;
+        width: auto;
+        accent-color: #087972;
+      }
+
+      #ready {
+        border-top: 4px solid #087972;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      @media (max-width: 760px) {
+        .fields,
+        #flow {
+          grid-template-columns: 1fr;
+        }
+        #flow button {
+          grid-column: auto;
+        }
+      }
+    </style>
+    <section id="finder">
+      <div class="row">
+        <h2>Find a USGS streamgage</h2>
+        <small>Daily mean discharge · ft³/s</small>
+      </div>
+      <div class="fields">
+        <label>State<select id="state"></select></label
+        ><label
+          >Filter stations<input
+            type="search"
+            id="filter"
+            placeholder="River, location or gage number"
+        /></label>
+      </div>
+      <div class="row">
+        <span id="count" role="status"></span
+        ><button id="retry" hidden>Retry search</button>
+      </div>
+      <div class="scroll" id="stations">
+        <table>
+          <thead>
+            <tr>
+              <th>Select</th>
+              <th>Gage ID</th>
+              <th>Station name</th>
+              <th>Available start</th>
+              <th>Available end</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top: 18px">
+        <b id="chosen">Select a station or enter a gage number below.</b
+        ><label
+          ><input id="full" type="checkbox" disabled /> Full period of
+          record</label
+        >
+      </div>
+      <form id="flow">
+        <label
+          >USGS gage number<input
+            id="gage"
+            required
+            pattern="[0-9]{8,15}"
+            inputmode="numeric"
+            placeholder="01646500"
+        /></label>
+        <label
+          >Start date<input id="start" required type="date" min="1800-01-01"
+        /></label>
+        <label
+          >End date<input id="end" required type="date" min="1800-01-01"
+        /></label>
+        <button>Analyze flows →</button>
+      </form>
+    </section>
+    <div class="row">
+      <span role="status" id="msg"></span
+      ><input type="file" hidden id="file" accept=".csv,.json" /><button
+        id="example"
+      >
+        Load Potomac example
+      </button>
+    </div>
+    <section id="ready" hidden>
+      <div class="row">
+        <h2 id="river"></h2>
+        <button id="raw">Daily input CSV ↓</button>
+      </div>
+      <p id="summary"></p>
+      <div id="metrics"></div>
+      <article>
+        <div class="row controls">
+          <label
+            >Analysis<select id="view">
+              <option value="duration">Flow duration curve</option>
+              <option value="series">Daily hydrograph</option>
+              <option value="fixed">Flow percentiles</option>
+              <option value="daily">Daily historical percentiles</option>
+              <option value="cum">Cumulative volume</option>
+              <option value="runoff">Runoff depth</option>
+              <option value="raster">Raster hydrograph</option>
+            </select></label
+          >
+          <label id="yearBox">Compare year<select id="year"></select></label>
+          <label id="basisBox"
+            >Year starts<select id="basis">
+              <option value="1">January · Calendar year</option>
+              <option value="10">October · Water year</option>
+            </select></label
+          >
+          <label id="areaBox"
+            >Drainage area (km²)<input
+              type="number"
+              id="area"
+              step="any"
+              min="0"
+              placeholder="Enter basin area"
+          /></label>
+          <label id="queryBox"
+            >Flow to check (ft³/s)<input type="number" step="any" id="query"
+          /></label>
+          <button id="export">Results CSV ↓</button>
+        </div>
+        <p id="note"></p>
+        <div class="scroll"><div id="chart"></div></div>
+        <div id="readout" aria-live="polite"></div>
+        <div class="scroll" id="results"><table></table></div>
+        <div class="row" id="paging">
+          <button id="prev">← Previous</button><span id="position"></span
+          ><button id="next">Next →</button>
+        </div>
+      </article>
+    </section>
+    <style>
+      #metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+        gap: 10px;
+      }
+      #metrics div {
+        background: #eef6f4;
+        padding: 12px;
+        border-radius: 9px;
+        color: #426260;
+        font-size: 13px;
+      }
+      #metrics strong {
+        display: block;
+        font-size: 22px;
+        color: #103c42;
+      }
+      .controls {
+        align-items: end;
+        justify-content: flex-start;
+        margin: 22px 0 12px;
+      }
+      .controls label {
+        max-width: 100%;
+      }
+      #export {
+        background: #102f42;
+        color: white;
+        margin-left: auto;
+      }
+      #chart {
+        min-width: 670px;
+      }
+      #chart svg {
+        display: block;
+        width: 100%;
+      }
+      #readout {
+        background: #102f42;
+        color: white;
+        padding: 10px 15px;
+        border-radius: 7px;
+        font-variant-numeric: tabular-nums;
+      }
+      #results {
+        max-height: 380px;
+        margin: 15px 0;
+      }
+      #results th {
+        position: sticky;
+        top: 0;
+      }
+      #paging {
+        font-size: 13px;
+      }
+      #note {
+        margin-bottom: 5px;
+      }
+      #example {
+        color: #056860;
+      }
+    </style>
+    <details>
+      <summary>Methods and limitations</summary>
+      <p>
+        Only observed daily means are used. Missing days remain blank in the
+        input. Check for provisional values, incomplete years and changing
+        record coverage before interpreting results.
+      </p>
+      <p>
+        Flow duration uses the Weibull plotting position, counting all
+        observations greater than or equal to the selected flow and dividing by
+        the number of observations plus one. Equal values share a position.
+        Percentile thresholds interpolate at rank (n + 1)p with endpoints
+        clipped to the sample range. Daily thresholds group by month and day,
+        including the comparison year. Small samples and leap days warrant
+        caution.
+      </p>
+      <p>
+        Volume sums the observed daily discharge multiplied by 86,400 seconds
+        and 0.0000229568 acre-feet per cubic foot. Partial years start with the
+        first available observation. Runoff converts daily volume to millimeters
+        over the supplied drainage area. No missing days are estimated.
+      </p>
+      <p>
+        Independent implementation of selected
+        <a href="https://doi-usgs.github.io/hyswap/">USGS HYSWAP methods</a>. No
+        agency endorsement. Check results independently for engineering use.
+      </p>
+    </details>
+    <footer>
+      <a href="https://api.waterdata.usgs.gov/">USGS Water Data APIs ↗</a>
+    </footer>
+  </main>
+  <script src="example.js"></script>
+  <script src="analysis.js"></script>
+  <script src="app.js"></script>
+</html>

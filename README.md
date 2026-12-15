@@ -1,5 +1,7 @@
 # HYSWAP Web | The Channel Restorationist
 
+[Launch HYSWAP Web](https://billmcdavitt.github.io/hyswap-web/) · [Original USGS software](https://github.com/DOI-USGS/hyswap)
+
 How often does a river reach a given flow? Was a low reading unusual for that particular day of the year? How much water passed a gage during the water year?
 
 The U.S. Geological Survey developed [hyswap, the HYdrologic Surface Water Analysis Package](https://github.com/DOI-USGS/hyswap), to help Python users analyze and visualize surface water records. **HYSWAP Web** brings selected methods to a browser. Find a USGS streamgage, retrieve daily discharge and explore the record without installing Python or preparing a spreadsheet.
@@ -34,11 +36,30 @@ The finder joins stream sites with daily mean discharge metadata from [USGS Wate
 
 Missing days are never filled with zero. Percentiles use Weibull interpolation with out-of-range masking disabled. Estimates at the tails of short records may equal the observed extremes. Review data quality and verify results before professional use.
 
+## How the graphics compare with USGS hyswap
+
+The seven browser views cover five of the six plot types in the [USGS plotting module](https://github.com/DOI-USGS/hyswap/blob/56fe1bf08609b9c16e6c1feea65453a735dd8c78/hyswap/plots.py). Flow percentiles and runoff depth are additional views of calculated values.
+
+| USGS plot | Browser coverage |
+| --- | --- |
+| Flow duration curve | Linear discharge axis. The flow lookup reports exceedance numerically without a separate observation overlay. |
+| Streamflow hydrograph | Daily discharge on a linear axis. USGS defaults to a logarithmic axis. |
+| Raster hydrograph | Colors represent percentile classes instead of a continuous discharge scale. |
+| Duration hydrograph | Daily historical percentiles show one year with the 10th, 50th and 90th percentile lines. The USGS plot uses shaded bands. |
+| Cumulative hydrograph | Volume resets each year on a continuous timeline. Historical envelopes and overlaid comparison years are unavailable. |
+| Similarity heatmap | Unavailable. This requires aligned observations from multiple gages. |
+
 ## Files and hosting
 
 **Daily input CSV** preserves dates, discharge and available quality fields. **Results CSV** exports the selected table. **Save project** stores data and settings in JSON. **Open file** accepts that JSON or daily input CSV files from this app and [Hydrologic Alteration](https://github.com/BillMcDavitt/hydrologic-alteration). Files are analyzed locally in the browser.
 
 Serve the repository root with GitHub Pages or open the HTML directly. No build step is required. Live requests need internet access. For local development, run `python3 serve.py` and open http://localhost:3000. This optional development server listens on all interfaces and provides a fallback relay to USGS. Static hosting uses direct browser requests.
+
+## Original software and attribution
+
+The Channel Restorationist created the independent browser adaptation. Credit for the original Python software belongs to the USGS team. The authors request the following citation.
+
+> Hamshaw, S.D., Hariharan, J., Hinman, E.D., Sleckman, M.J., Stanish, L.F., 2024, [hyswap: A USGS software package for hydrologic data analysis](https://doi.org/10.5066/P13SKXA2). U.S. Geological Survey.
 
 ## Verification and credits
 

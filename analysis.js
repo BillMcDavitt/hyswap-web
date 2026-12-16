@@ -131,3 +131,99 @@ function similarity(sites) {
 }
 if (typeof module !== "undefined")
   Object.assign(module.exports, { volumeYears, envelope, similarity });
+
+// A null observation occupies a calendar day and breaks rolling windows and events.
+function periodStats(days) {
+  const q = days.map((d) => d[1]).filter(Number.isFinite);
+  const n = q.length;
+  const result = { observed: n, missing: days.length - n };
+  if (!n) return result;
+  const sum = q.reduce((s, x) => s + x, 0),
+    mean = sum / n;
+  const sd =
+    n > 1
+      ? Math.sqrt(q.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1))
+      : null;
+  const windows = [];
+  let run = 0;
+  days.forEach(([, v], i) => {
+    run = v == null ? 0 : run + 1;
+    if (run >= 7)
+      windows.push(days.slice(i - 6, i + 1).reduce((s, r) => s + r[1], 0) / 7);
+  });
+  const low = Math.min(...q),
+    high = Math.max(...q),
+    pct = thresholds(q);
+  return {
+    ...result,
+    mean,
+    sd,
+    cv: mean > 0 && sd != null ? (sd / mean) * 100 : null,
+    low,
+    high,
+    lowDate: days.find((r) => r[1] === low)[0],
+    highDate: days.find((r) => r[1] === high)[0],
+    median: pct[3],
+    p10: pct[1],
+    p90: pct[5],
+    volume: sum * 86400 * 0.0000229568,
+    zero: q.filter((x) => x === 0).length,
+    min7: windows.length ? Math.min(...windows) : null,
+    max7: windows.length ? Math.max(...windows) : null,
+  };
+}
+function flowEvents(days, threshold, above) {
+  const events = [],
+    counts = new Map();
+  let active = null,
+    observed = 0,
+    hits = 0;
+  for (const [index, [d, q]] of days.entries()) {
+    if (q != null) {
+      const y = +d.slice(0, 4);
+      counts.set(y, (counts.get(y) || 0) + 1);
+      observed++;
+    }
+    if (q == null || !(above ? q > threshold : q < threshold)) {
+      if (active && q == null) active.partial = true;
+      active = null;
+      continue;
+    }
+    if (!active) {
+      active = {
+        start: d,
+        end: d,
+        length: 0,
+        peak: q,
+        min: q,
+        partial: index === 0 || days[index - 1][1] == null,
+      };
+      events.push(active);
+    }
+    active.end = d;
+    active.length++;
+    active.peak = Math.max(active.peak, q);
+    active.min = Math.min(active.min, q);
+    hits++;
+  }
+  if (active) active.partial = true;
+  const complete = new Set(
+    [...counts]
+      .filter(
+        ([y, n]) => n === (Date.UTC(y + 1, 0) - Date.UTC(y, 0)) / 86400000,
+      )
+      .map(([y]) => y),
+  );
+  return {
+    events,
+    observed,
+    hits,
+    annual: complete.size
+      ? events.filter((e) => complete.has(+e.start.slice(0, 4))).length /
+        complete.size
+      : null,
+    years: complete.size,
+  };
+}
+if (typeof module !== "undefined")
+  Object.assign(module.exports, { periodStats, flowEvents });

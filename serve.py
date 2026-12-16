@@ -6,7 +6,7 @@ import shutil
 
 class Preview(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path in ('/', '/index.html', '/example.js', '/app.js', '/analysis.js', '/source.zip'):
+        if self.path in ('/', '/index.html', '/example.js', '/app.js', '/explorer.js', '/fflate.js', '/workbook.js', '/analysis.js', '/source.zip'):
             return super().do_GET()
         match = re.fullmatch(r'/(daily|monitoring-locations|time-series-metadata)\?([a-zA-Z0-9%_,=&./+-]{1,900})', self.path)
         if not match or '..' in self.path:

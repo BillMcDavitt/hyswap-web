@@ -65,3 +65,32 @@ assert.equal(
   ).dates.length,
   0,
 );
+
+const { periodStats, flowEvents } = require("./analysis.js");
+const sampleDays = [0, 1, 2, 3, 4, 5, 6, null, 10, 10, 0].map((q, i) => [
+  new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10),
+  q,
+]);
+const stats = periodStats(sampleDays);
+assert.equal(stats.zero, 2);
+assert.equal(stats.observed, 10);
+assert.equal(stats.missing, 1);
+assert.equal(stats.mean, 4.1);
+assert.equal(stats.min7, 3);
+assert.equal(stats.max7, 3);
+assert.equal(stats.highDate, "2020-01-09");
+assert.equal(periodStats(sampleDays.slice(6)).min7, null);
+assert.equal(periodStats(sampleDays.slice(0, 1)).cv, null);
+const events = flowEvents(sampleDays, 4, true);
+assert.equal(events.observed, 10);
+assert.equal(events.hits, 4);
+assert.deepEqual(
+  events.events.map((e) => [e.length, e.partial]),
+  [
+    [2, true],
+    [2, true],
+  ],
+);
+assert.equal(events.annual, null);
+assert.equal(flowEvents(sampleDays, 1, false).hits, 2);
+assert.equal(flowEvents(entries, 0, true).annual, 0.5);

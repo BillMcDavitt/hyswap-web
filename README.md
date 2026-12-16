@@ -46,9 +46,19 @@ All six [USGS plot types](https://github.com/DOI-USGS/hyswap/blob/56fe1bf08609b9
 - **Gage similarity heatmap** compares two to eight gages. Load the primary record, select a state and search for a comparison gage or type its number. Choose **Add gage** for each station. Adding a gage can change every cell because Pearson correlations use only dates available at every station. Gray cells indicate a constant series or fewer than two shared dates. Short overlaps can be misleading. The summary cards describe the primary gage.
 - **PNG** saves a 3,120-pixel-wide image and **SVG** saves a scalable vector graphic. Both include the chart title, station, record dates and credit line. **Results CSV** exports the underlying table for the current view.
 
+## Explore daily flows
+
+The Channel Restorationist added five tabs below the chart for the primary streamgage. These browser tools complement the USGS plots. Their date filters apply only to their own tab.
+
+- **Selected Date** opens on the latest observation. Pick a date or click the daily hydrograph to see the previous flow, percent change, trailing averages, historical median, percentile rank and record-wide Weibull exceedance probability. A trailing average requires every day in the window. The same-date rank counts lower flows plus half of ties, divided by the sample size. Labels use the 10th, 25th, 75th and 90th percentile boundaries and require at least ten observations. They describe the loaded record and are not official USGS condition assessments.
+- **Period Statistics** summarizes the selected dates, including extremes and their first occurrence, variability, rolling seven-day extremes and observed volume. Gaps break rolling windows. Standard deviation uses the sample formula.
+- **Threshold Events** finds consecutive days strictly above or below your threshold. Gaps and period limits can truncate events, which are marked open in the downloadable event list. Event rates count observed starts within complete calendar years. A threshold alone does not establish bankfull flow.
+- **Compare Periods** displays two inclusive ranges side by side. Change is relative to Period A. Check observation counts before comparing volume or other totals over unequal intervals.
+- **Raw Data Download** exports the entire loaded primary record as CSV or Excel (.xlsx), independent of chart and tab settings. The workbook has a filterable header, date and discharge columns, and blank cells for missing flows. CSV is the supported format for reimport.
+
 ## Files and hosting
 
-**Daily input CSV** preserves dates, discharge and available quality fields. **Results CSV** exports the selected table. **Save project** stores daily observations, comparison records, selected years and chart settings in JSON. **Open file** accepts that JSON or daily input CSV files from this app and [Hydrologic Alteration](https://github.com/BillMcDavitt/hydrologic-alteration). Files are analyzed locally in the browser.
+**Raw Data Download** preserves dates, discharge and available quality fields. **Results CSV** exports the selected table. **Save project** stores daily observations, comparison records, selected years and chart settings in JSON. **Open file** accepts that JSON or daily input CSV files from this app and [Hydrologic Alteration](https://github.com/BillMcDavitt/hydrologic-alteration-web). Files are analyzed locally in the browser.
 
 Serve the repository root with GitHub Pages or open the HTML directly. No build step is required. Live requests need internet access. For local development, run `python3 serve.py` and open http://localhost:3000. This optional development server listens on all interfaces and provides a fallback relay to USGS. Static hosting uses direct browser requests.
 
@@ -63,3 +73,5 @@ The Channel Restorationist created the independent browser adaptation. Credit fo
 Run `node test.cjs` for small deterministic examples. With Node and the Python package installed, run `python reference.py` to compare the bundled data with [USGS hyswap revision 56fe1bf](https://github.com/DOI-USGS/hyswap/tree/56fe1bf08609b9c16e6c1feea65453a735dd8c78). The checks cover fixed and daily thresholds, observed exceedance probabilities, daily runoff, common-date correlations, cumulative volumes and both calendar and water year envelopes. They do not validate every gage or the entire Python package.
 
 The browser interface and gage finder adapt The Channel Restorationist’s MIT-licensed Hydrologic Alteration code. See [LICENSE](LICENSE) for the web application and [USGS-LICENSE.md](USGS-LICENSE.md) for the upstream package’s public-domain and CC0 notice.
+
+Excel workbooks are generated in the browser with [fflate 0.8.2](https://github.com/101arrowz/fflate) by Arjun Barrett ([MIT license](fflate-LICENSE.txt)).

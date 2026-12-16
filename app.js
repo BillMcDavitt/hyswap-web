@@ -136,6 +136,7 @@ full.onchange = () => {
 };
 form.oninput = invalidate;
 const day = 86400000;
+let selectDay;
 function prepare(data, id, first, last, example = false) {
   if (!data.size) throw Error("No daily mean discharge found for this period.");
   const a = +first.slice(0, 4),
@@ -143,7 +144,8 @@ function prepare(data, id, first, last, example = false) {
   const lines = [
     "monitoring_location_id,date,discharge_cfs,approval_status,qualifier",
   ];
-  const flows = new Map();
+  const flows = new Map(),
+    record = [];
   let total = 0;
   for (let y = a; y <= c; y++) {
     for (let t = Date.UTC(y, 0); t < Date.UTC(y + 1, 0); t += day) {
@@ -155,6 +157,13 @@ function prepare(data, id, first, last, example = false) {
         flows.set(d, +p.value);
       }
       const quote = (v) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
+      record.push([
+        "USGS-" + id,
+        d,
+        p?.value ?? null,
+        p ? p.approval_status : "Missing",
+        p?.qualifier,
+      ]);
       lines.push(
         [
           "USGS-" + id,
@@ -178,6 +187,12 @@ function prepare(data, id, first, last, example = false) {
     " daily means (ft³/s) · " +
     (total - flows.size) +
     " missing days left blank";
+  selectDay = explorer(record, id);
+  $("#jumpRaw").onclick = () => {
+    $("#explore4").click();
+    $("#explorer").scrollIntoView();
+    $("#explore4").focus({ preventScroll: true });
+  };
   $("#raw").onclick = () => {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
@@ -550,41 +565,8 @@ function analyze(entries, id) {
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     };
-    let page = 0;
-    const table = () => {
-      $("#results table").innerHTML =
-        "<thead><tr><th>" +
-        head.join("</th><th>") +
-        "</th></tr></thead><tbody>" +
-        rows
-          .slice(page, page + 50)
-          .map(
-            (r) => "<tr><td>" + r.map(label).join("</td><td>") + "</td></tr>",
-          )
-          .join("") +
-        "</tbody>";
-      $("#results").scrollTop = 0;
-      $("#paging").hidden = rows.length <= 50;
-      $("#position").textContent =
-        page +
-        1 +
-        "–" +
-        Math.min(page + 50, rows.length) +
-        " of " +
-        rows.length;
-      $("#prev").disabled = !page;
-      $("#next").disabled = page + 50 >= rows.length;
-    };
-    $("#prev").onclick = () => {
-      page -= 50;
-      table();
-    };
-    $("#next").onclick = () => {
-      page += 50;
-      table();
-    };
-    table();
-    $("#readout").hidden = $("#results").hidden = !rows.length;
+    $("#readout").hidden = !rows.length;
+    $("#chart").onclick = null;
     $("#chart").replaceChildren();
     chartButtons(false);
     $("#chart").onpointermove = null;
@@ -616,7 +598,9 @@ function draw(rows, mode, head, p) {
             ? r[0]
             : Date.parse(r[0]) / day,
   );
+  let pointed;
   const report = (i) => {
+    pointed = rows[i][0];
     out.textContent = head
       .map((h, k) => h + "  " + label(rows[i][k]))
       .join("   ·   ");
@@ -892,11 +876,19 @@ function draw(rows, mode, head, p) {
   chart.innerHTML =
     '<svg role="img" aria-label="' +
     view.selectedOptions[0].text +
-    ' — data in table below" viewBox="0 0 1040 ' +
+    ' — data in Results CSV" viewBox="0 0 1040 ' +
     height +
     '">' +
     svg +
     "</svg>";
+  if (["series", "cum", "runoff", "raster", "daily"].includes(mode)) {
+    chart.onclick = (e) => {
+      pointed = null;
+      chart.onpointermove(e);
+      if (pointed)
+        selectDay(mode === "daily" ? year.value + "-" + pointed : pointed);
+    };
+  }
   chart.onpointermove = (e) => {
     const box = chart.firstChild.getBoundingClientRect();
     hover(
@@ -1148,7 +1140,7 @@ function drawMatrix(rows) {
   for (const v of [-1, -0.5, 0, 0.5, 1])
     svg += label(777, 365 - v * 150, v, "#183647", "start");
   chart.innerHTML =
-    '<svg role="img" aria-label="Pearson correlations between USGS gages, values in table below" viewBox="0 0 1040 645">' +
+    '<svg role="img" aria-label="Pearson correlations between USGS gages, values in Results CSV" viewBox="0 0 1040 645">' +
     svg +
     "</svg>";
   report(0, 1);

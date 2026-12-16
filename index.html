@@ -314,6 +314,12 @@
         similarity heatmap to add stations for the same dates. Use PNG or SVG to
         save a labeled graph.
       </li>
+      <li>
+        Use Explore daily flows below the chart to inspect a date, summarize a
+        period, identify threshold events or compare two periods. Each tab uses
+        the primary gage. Raw Data Download exports the entire loaded record as
+        CSV or Excel (.xlsx). Results CSV exports the current chart data.
+      </li>
     </ol>
     <h3>Original USGS software</h3>
     <p>
@@ -504,7 +510,7 @@
     <section id="ready" hidden>
       <div class="row">
         <h2 id="river"></h2>
-        <button id="raw">Daily input CSV ↓</button>
+        <button id="jumpRaw">Raw Data Download ↓</button>
       </div>
       <p id="summary"></p>
       <div id="metrics"></div>
@@ -624,11 +630,136 @@
         <p id="note"></p>
         <div class="scroll"><div id="chart"></div></div>
         <div id="readout" aria-live="polite"></div>
-        <div class="scroll" id="results"><table></table></div>
-        <div class="row" id="paging">
-          <button id="prev">← Previous</button><span id="position"></span
-          ><button id="next">Next →</button>
+        <div id="explorer">
+          <div class="row">
+            <h2>Explore daily flows</h2>
+            <small id="sourceGage"></small>
+          </div>
+          <div id="tabs" role="tablist" aria-label="Explore daily flows"></div>
+          <div id="panel" role="tabpanel">
+            <div class="row inputs" id="dateControls">
+              <label>Observation date<input type="date" id="focusDate" /></label
+              ><span
+                >Pick a date or click a point on the daily hydrograph.</span
+              >
+            </div>
+            <div class="row inputs" id="datesA">
+              <label
+                ><span id="aLabel">Start date</span
+                ><input type="date" id="fromA" /></label
+              ><label>End date<input type="date" id="toA" /></label>
+            </div>
+            <div class="row inputs" id="datesB">
+              <label>Period B starts<input type="date" id="fromB" /></label
+              ><label>End date<input type="date" id="toB" /></label>
+            </div>
+            <div class="row inputs" id="thresholdControls">
+              <label
+                >Find days<select id="direction">
+                  <option value="above">Above</option>
+                  <option value="below">Below</option>
+                </select></label
+              ><label
+                >Threshold (ft³/s)<input type="number" step="any" id="limit"
+              /></label>
+            </div>
+            <div id="insights"></div>
+            <div id="downloadsRaw">
+              <h3>Daily mean discharge</h3>
+              <p id="rawSummary"></p>
+              <p>
+                Both files include the USGS gage ID, date, daily mean flow
+                (ft³/s), approval status and qualifiers where available. Missing
+                flows are blank.
+              </p>
+              <div class="row inputs">
+                <button id="raw">Download CSV (.csv) ↓</button
+                ><button id="excel">Download Excel (.xlsx) ↓</button>
+              </div>
+              <p>
+                Use CSV to reopen the data in HYSWAP Web. The Excel workbook
+                includes a filterable sheet with a frozen header row.
+              </p>
+            </div>
+          </div>
         </div>
+        <style>
+          #explorer {
+            margin-top: 26px;
+          }
+          #tabs,
+          .inputs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: flex-start;
+            margin: 16px 0;
+          }
+          #tabs {
+            border-bottom: 1px solid #ccd9da;
+            padding-bottom: 10px;
+          }
+          #tabs button {
+            border: 0;
+            color: #245257;
+          }
+          #tabs [aria-selected="true"],
+          #downloadsRaw button {
+            background: #086c65;
+            color: white;
+          }
+          #downloadsRaw button:hover {
+            background: #104858;
+          }
+          .inputs {
+            align-items: end;
+            gap: 14px;
+            color: #456265;
+          }
+          .inputs label {
+            max-width: 100%;
+          }
+          .inputs span {
+            font-size: 14px;
+          }
+          #insights {
+            margin: 18px 0;
+          }
+          .cards {
+            display: grid;
+            grid-template-columns: repeat(
+              auto-fit,
+              minmax(min(210px, 100%), 1fr)
+            );
+            gap: 10px;
+            margin: 14px 0;
+          }
+          .cards div {
+            padding: 14px;
+            border: 1px solid #d7e3e2;
+            border-radius: 8px;
+            font-size: 14px;
+          }
+          .cards strong {
+            display: block;
+            font-size: 21px;
+            color: #153d4a;
+          }
+          #insights .scroll {
+            max-height: 420px;
+          }
+          #insights th {
+            position: sticky;
+            top: 0;
+          }
+          #insights h3 {
+            border-left: 6px solid var(--tone);
+            padding-left: 12px;
+          }
+          #panel p {
+            margin: 12px 0;
+          }
+        </style>
       </article>
     </section>
     <style>
@@ -675,17 +806,6 @@
         padding: 10px 15px;
         border-radius: 7px;
         font-variant-numeric: tabular-nums;
-      }
-      #results {
-        max-height: 380px;
-        margin: 15px 0;
-      }
-      #results th {
-        position: sticky;
-        top: 0;
-      }
-      #paging {
-        font-size: 13px;
       }
       #note {
         margin-bottom: 5px;
@@ -740,5 +860,8 @@
   </main>
   <script src="example.js"></script>
   <script src="analysis.js"></script>
+  <script src="fflate.js"></script>
+  <script src="workbook.js"></script>
+  <script src="explorer.js"></script>
   <script src="app.js"></script>
 </html>

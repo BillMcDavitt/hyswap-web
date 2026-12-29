@@ -1,77 +1,98 @@
 # HYSWAP Web | The Channel Restorationist
 
-[Launch HYSWAP Web](https://billmcdavitt.github.io/hyswap-web/) · [Original USGS software](https://github.com/DOI-USGS/hyswap)
+**[Open HYSWAP Web](https://billmcdavitt.github.io/hyswap-web/)**
 
-How often does a river reach a given flow? Was a low reading unusual for that particular day of the year? How much water passed a gage during the water year?
+Explore daily streamflow from a USGS streamgage. Find out how often a discharge was reached or exceeded, compare flows with historical conditions, examine seasonal patterns, and calculate the volume of water passing a gage. HYSWAP Web is a free, independent browser adaptation of selected methods from the USGS HYdrologic Surface Water Analysis Package (hyswap).
 
-The U.S. Geological Survey developed [hyswap, the HYdrologic Surface Water Analysis Package](https://github.com/DOI-USGS/hyswap), to help Python users analyze and visualize surface water records. **HYSWAP Web** brings selected methods to a browser. Find a USGS streamgage, retrieve daily discharge and explore the record without installing Python or preparing a spreadsheet.
+## How to use it
 
-This is an independent adaptation by The Channel Restorationist. USGS does not sponsor or endorse the application. The [original Python library](https://doi-usgs.github.io/hyswap/) supports a wider range of analyses, including distribution fitting, similarity metrics and spatial aggregation.
+### Try the example
 
-## Try the Potomac River
+1. Open the tool and select **Load Potomac example**. The bundled record has 8,766 daily mean discharges at [USGS 01646500](https://waterdata.usgs.gov/monitoring-location/USGS-01646500/) from January 2000 through December 2023. Its median is 6,955 ft³/s.
+2. Select **Flow duration curve**, enter a discharge in **Flow to check**, and press Enter to see how often that flow was reached or exceeded.
+3. Switch to **Daily historical percentiles** and select a year. Compare that year's flows with the usual range for each calendar date.
+4. Choose **Raster hydrograph** to see when relatively wet or dry conditions persisted.
 
-Open `index.html` in a modern browser and select **Load Potomac example**. The bundled record contains 8,766 daily mean discharges at [USGS 01646500](https://waterdata.usgs.gov/monitoring-location/USGS-01646500/) from January 2000 through December 2023. Its median is 6,955 ft³/s.
+### Use your own data
 
-1. In **Flow duration curve**, enter a discharge and press Enter to see how often the river reached or exceeded it.
-2. Switch to **Daily historical percentiles** and choose a year. Compare that year’s flow with the typical range for each calendar date.
-3. Choose **Raster hydrograph** to see whether wet or dry conditions persisted across seasons and years.
+1. Choose a state, then filter by stream, location or gage number. Select a USGS streamgage, or enter its number directly.
+2. Choose **Full period of record** or enter a start and end date.
+3. Select **Analyze flows** to retrieve daily mean discharge.
+4. Choose an **Analysis** from the menu. Adjust the date, year, scale or other settings shown for that analysis.
+5. Explore additional statistics and events using the tabs beneath the chart.
 
-## Find a USGS streamgage
+To reuse data, select **Open file** and import a saved JSON project or a daily input CSV from this tool or [Hydrologic Alteration](https://github.com/BillMcDavitt/hydrologic-alteration-web). Imported files are analyzed locally in the browser.
 
-Select a state and filter by stream, location or gage number. Select a row to use the full period of record or clear that option to specify dates. You can also enter a gage number and dates directly. Select **Analyze flows**.
+## Results and downloads
 
-The finder joins stream sites with daily mean discharge metadata from [USGS Water Data APIs](https://api.waterdata.usgs.gov/). Parameter 00060 and statistic 00003 identify daily mean discharge in cubic feet per second. Dates are station dates. An available date range can include gaps, provisional data and estimated values.
+### Choose an analysis
 
-## Analyses
-
-| View | Interpretation |
+| View | What it shows |
 | --- | --- |
-| Flow duration curve | Weibull exceedance probability is the number of observations at or above the specified flow divided by n + 1. Ties share a plotting position. |
-| Daily hydrograph | Daily means in chronological order, with breaks for missing days. |
-| Flow percentiles | The 5th, 10th, 25th, 50th, 75th, 90th and 95th percentiles of all observations. |
-| Daily historical percentiles | The same thresholds by month and day. The reference period includes the selected year. February 29 uses leap years only. |
-| Cumulative volume | Observed acre-feet since January 1 or October 1. Water years are labeled by their ending year. Partial records produce partial totals. |
-| Runoff depth | Daily volume spread over the upstream drainage area you supply in km², expressed as mm/day. |
-| Raster hydrograph | One row per calendar year. Colors classify observed flow against the selected record’s overall percentile thresholds. |
+| Flow duration curve | How often a specified discharge was reached or exceeded |
+| Daily hydrograph | Daily mean discharge over time |
+| Flow percentiles | Selected percentiles across the full record |
+| Daily historical percentiles | How a selected year's flows compare with the usual range for each date |
+| Cumulative volume · timeline | Running total of observed flow volume in acre-feet for each calendar or water year |
+| Cumulative year comparison | Seasonal accumulation of volume for up to four complete years |
+| Gage similarity heatmap | Correlation of daily discharge among two to eight streamgages |
+| Runoff depth | Daily flow volume divided by the drainage area you supply (km²), expressed as mm/day |
+| Raster hydrograph | Relative flow conditions, colored by percentile, across days and years |
 
-Missing days are never filled with zero. Percentiles use Weibull interpolation with out-of-range masking disabled. Estimates at the tails of short records may equal the observed extremes. Review data quality and verify results before professional use.
+For the **Gage similarity heatmap**, load the primary record, find another gage or enter its number, then select **Add gage**. Repeat for other stations.
 
-## How the graphics compare with USGS hyswap
+### Explore daily flows
 
-All six [USGS plot types](https://github.com/DOI-USGS/hyswap/blob/56fe1bf08609b9c16e6c1feea65453a735dd8c78/hyswap/plots.py) have browser counterparts. The browser uses its own rendering and offers a subset of the Python plotting options.
+Five tabs below the chart provide additional analyses for the primary gage. Their date filters apply only within each tab.
 
-- **Vertical scale** switches between linear and logarithmic axes on line charts. Logarithmic charts omit nonpositive values and leave the data table unchanged.
-- **Daily historical percentiles** shows the selected year in orange and the historical median in teal. The shaded regions span P5–P95, P10–P90 and P25–P75. The historical sample includes the selected year.
-- **Cumulative year comparison** overlays up to four complete calendar years or water years on the same seasonal axis. A water year is labeled by the September in which it ends. Shading shows the full range and middle 50% of cumulative volume for each date. The median and ranges use all complete years, including selected years. February 29 has fewer observations. Use **Cumulative volume · timeline** to see partial years.
-- **Gage similarity heatmap** compares two to eight gages. Load the primary record, select a state and search for a comparison gage or type its number. Choose **Add gage** for each station. Adding a gage can change every cell because Pearson correlations use only dates available at every station. Gray cells indicate a constant series or fewer than two shared dates. Short overlaps can be misleading. The summary cards describe the primary gage.
-- **PNG** saves a 3,120-pixel-wide image and **SVG** saves a scalable vector graphic. Both include the chart title, station, record dates and credit line. **Results CSV** exports the underlying table for the current view.
+| Tab | What you can do |
+| --- | --- |
+| Selected Date | Pick a date or click the hydrograph to compare that day's flow with previous and historical flows |
+| Period Statistics | Summarize a date range: extremes, variability, seven-day extremes and observed volume |
+| Threshold Events | Find consecutive days above or below a discharge threshold |
+| Compare Periods | Compare flow statistics for two date ranges |
+| Raw Data Download | Export the entire loaded primary record |
 
-## Explore daily flows
+### Save your work
 
-The Channel Restorationist added five tabs below the chart for the primary streamgage. These browser tools complement the USGS plots. Their date filters apply only to their own tab.
+- **PNG** or **SVG:** Download the current chart with its title, station, dates and credit line (PNG is 3,120 pixels wide).
+- **Results CSV:** Download the underlying table for the current view.
+- **Raw Data Download:** Export the entire primary daily record as CSV or Excel (.xlsx), including available quality fields. Missing flows remain blank; the Excel workbook has a filterable header. CSV is the supported reimport format.
+- **Save project:** Store daily observations, comparison records, selected years and chart settings as JSON. Use **Open file** to resume.
 
-- **Selected Date** opens on the latest observation. Pick a date or click the daily hydrograph to see the previous flow, percent change, trailing averages, historical median, percentile rank and record-wide Weibull exceedance probability. A trailing average requires every day in the window. The same-date rank counts lower flows plus half of ties, divided by the sample size. Labels use the 10th, 25th, 75th and 90th percentile boundaries and require at least ten observations. They describe the loaded record and are not official USGS condition assessments.
-- **Period Statistics** summarizes the selected dates, including extremes and their first occurrence, variability, rolling seven-day extremes and observed volume. Gaps break rolling windows. Standard deviation uses the sample formula.
-- **Threshold Events** finds consecutive days strictly above or below your threshold. Gaps and period limits can truncate events, which are marked open in the downloadable event list. Event rates count observed starts within complete calendar years. A threshold alone does not establish bankfull flow.
-- **Compare Periods** displays two inclusive ranges side by side. Change is relative to Period A. Check observation counts before comparing volume or other totals over unequal intervals.
-- **Raw Data Download** exports the entire loaded primary record as CSV or Excel (.xlsx), independent of chart and tab settings. The workbook has a filterable header, date and discharge columns, and blank cells for missing flows. CSV is the supported format for reimport.
+## Methods and limitations
 
-## Files and hosting
+Daily mean discharge is retrieved from the [USGS Water Data APIs](https://api.waterdata.usgs.gov/) (parameter 00060, statistic 00003), in ft³/s. Dates are station dates. Records can contain gaps, provisional or estimated data. Missing flows are not filled with zero, and logarithmic charts omit nonpositive values without changing the data.
 
-**Raw Data Download** preserves dates, discharge and available quality fields. **Results CSV** exports the selected table. **Save project** stores daily observations, comparison records, selected years and chart settings in JSON. **Open file** accepts that JSON or daily input CSV files from this app and [Hydrologic Alteration](https://github.com/BillMcDavitt/hydrologic-alteration-web). Files are analyzed locally in the browser.
+### Calculation details
 
-Serve the repository root with GitHub Pages or open the HTML directly. No build step is required. Live requests need internet access. For local development, run `python3 serve.py` and open http://localhost:3000. This optional development server listens on all interfaces and provides a fallback relay to USGS. Static hosting uses direct browser requests.
+- **Exceedance:** Weibull plotting probability is the number of observations at or above the specified flow divided by n + 1. Tied flows share a plotting position.
+- **Percentiles:** The 5th, 10th, 25th, 50th, 75th, 90th and 95th percentiles use Weibull interpolation with out-of-range masking disabled. Estimates near the ends of short records may equal observed extremes. Daily historical percentiles include the selected year; February 29 uses leap years only. The daily historical chart shows the selected year in orange, median in teal and P5–P95, P10–P90 and P25–P75 bands.
+- **Yearly volume:** Calendar years begin January 1; water years begin October 1 and are labeled by their ending year. Partial records give partial totals. Year comparison uses complete years only, with the full range and middle 50% shaded, including selected years. February 29 has fewer observations.
+- **Gage similarity:** Pearson correlations use only dates shared by all stations. Adding stations can change every correlation. Gray cells indicate a constant series or fewer than two shared dates. Short overlaps can mislead; summary cards describe the primary gage.
+- **Selected Date:** Trailing averages require every day in the window. Same-date rank counts lower flows plus half of ties, divided by the sample size. Labels use the 10th, 25th, 75th and 90th percentile boundaries, require at least ten observations, and are not official USGS assessments.
+- **Period Statistics:** Gaps break rolling windows; standard deviation uses the sample formula.
+- **Threshold Events:** A flow must be strictly above or below the chosen threshold. Gaps and date limits can truncate events, marked open in the event download. Rates count observed starts in complete calendar years. A threshold alone does not establish bankfull flow.
+- **Compare Periods:** Date ranges are inclusive; change is relative to Period A. Check observation counts before comparing totals for unequal periods.
 
-## Original software and attribution
+### How the graphics compare with USGS hyswap
 
-The Channel Restorationist created the independent browser adaptation. Credit for the original Python software belongs to the USGS team. The authors request the following citation.
+The browser includes counterparts to all six [USGS plotting methods](https://github.com/DOI-USGS/hyswap/blob/56fe1bf08609b9c16e6c1feea65453a735dd8c78/hyswap/plots.py), with its own rendering and a subset of the original options. It also includes additional daily-flow exploration tools. The [original Python package](https://doi-usgs.github.io/hyswap/) supports wider analyses, including distribution fitting, similarity metrics and spatial aggregation. Review data quality and independently verify results before professional use.
+
+## Run locally
+
+Download the repository and open `index.html` in a modern browser. Internet access is needed for live USGS requests; no Python installation or build step is needed for normal browser use.
+
+For local development, run `python3 serve.py` and open [localhost:3000](http://localhost:3000). This optional server listens on all interfaces and provides a fallback USGS relay. Static hosting uses direct browser requests.
+
+Run `node test.cjs` for small deterministic examples. With Node and the Python package installed, run `python reference.py` to compare the bundled data against [USGS hyswap revision 56fe1bf](https://github.com/DOI-USGS/hyswap/tree/56fe1bf08609b9c16e6c1feea65453a735dd8c78). Checks cover fixed and daily thresholds, exceedance, daily runoff, common-date correlations, cumulative volumes, and calendar and water year envelopes; they do not validate every gage or the entire Python package.
+
+## Sources and attribution
+
+The Channel Restorationist created this independent browser adaptation. Credit for the original [USGS hyswap software](https://github.com/DOI-USGS/hyswap) belongs to the USGS team; USGS does not sponsor or endorse this application. The authors request the following citation:
 
 > Hamshaw, S.D., Hariharan, J., Hinman, E.D., Sleckman, M.J., Stanish, L.F., 2024, [hyswap: A USGS software package for hydrologic data analysis](https://doi.org/10.5066/P13SKXA2). U.S. Geological Survey.
 
-## Verification and credits
-
-Run `node test.cjs` for small deterministic examples. With Node and the Python package installed, run `python reference.py` to compare the bundled data with [USGS hyswap revision 56fe1bf](https://github.com/DOI-USGS/hyswap/tree/56fe1bf08609b9c16e6c1feea65453a735dd8c78). The checks cover fixed and daily thresholds, observed exceedance probabilities, daily runoff, common-date correlations, cumulative volumes and both calendar and water year envelopes. They do not validate every gage or the entire Python package.
-
-The browser interface and gage finder adapt The Channel Restorationist’s MIT-licensed Hydrologic Alteration code. See [LICENSE](LICENSE) for the web application and [USGS-LICENSE.md](USGS-LICENSE.md) for the upstream package’s public-domain and CC0 notice.
+The browser interface and gage finder adapt The Channel Restorationist's MIT-licensed Hydrologic Alteration code. The intended use is non-commercial; the [MIT License](LICENSE) permits commercial reuse subject to its terms. See [LICENSE](LICENSE) for the web application and [USGS-LICENSE.md](USGS-LICENSE.md) for the upstream public-domain and CC0 notice.
 
 Excel workbooks are generated in the browser with [fflate 0.8.2](https://github.com/101arrowz/fflate) by Arjun Barrett ([MIT license](fflate-LICENSE.txt)).
